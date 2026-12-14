@@ -1,0 +1,65 @@
+
+# Source data and confidential materials
+/data/
+/private/
+/reports/private/
+train.csv
+val.csv
+test.csv
+answer.csv
+*.zip
+
+# ML artifacts and experiment outputs
+/artifacts/
+/outputs/
+/checkpoints/
+/predictions/
+/models/
+/runs/
+/wandb/
+/catboost_info/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.cbm
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Tests, linters and caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE and local tools
+.idea/
+.vscode/
+.codex/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
