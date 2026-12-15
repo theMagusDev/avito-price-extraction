@@ -8,6 +8,19 @@ val.csv
 test.csv
 answer.csv
 *.zip
+*.tar
+*.tar.gz
+*.tgz
+*.joblib
+**/best_checkpoint/
+**/*predictions*.csv
+review.json
+errors.json
+errors.csv
+
+# Kaggle credentials
+.kaggle/
+kaggle.json
 
 # ML artifacts and experiment outputs
 /artifacts/
