@@ -105,6 +105,7 @@ def train_epoch(
     max_skips: int = 10,
     streak: int = 0,
     smoke_steps: int = 0,
+    loss_fn=None,
 ) -> dict:
     """Normalize each update by its true sample count, including a partial final group."""
     model.train()
@@ -132,17 +133,10 @@ def train_epoch(
             model.device.type, dtype=torch.float16, enabled=scaler.is_enabled()
         ):
             out = model(**x)
-        if smoke_steps:
-            valid = x["attention_mask"].bool()
-            for logits in (out.start_logits, out.end_logits):
-                if not torch.isfinite(logits[valid]).all():
-                    raise FloatingPointError("Non-finite training logits during smoke")
-        loss = marginal_loss(
-            out.start_logits,
-            out.end_logits,
-            x["attention_mask"],
-            [e.gold for e in examples],
-        )
+        if loss_fn is not None:
+            loss = loss_fn(out, x["attention_mask"], examples)
+        else:
+            loss = _qa_loss(out, x["attention_mask"], examples, smoke_steps)
         if not torch.isfinite(loss):
             raise FloatingPointError("Non-finite train loss")
         batch_loss = loss.detach().item() * len(examples)
@@ -218,6 +212,16 @@ def train_epoch(
         "smoke_shapes": sorted(shapes),
         **memory,
     }
+
+
+def _qa_loss(out, mask, examples, smoke_steps):
+    if smoke_steps:
+        for logits in (out.start_logits, out.end_logits):
+            if not torch.isfinite(logits[mask.bool()]).all():
+                raise FloatingPointError("Non-finite training logits during smoke")
+    return marginal_loss(
+        out.start_logits, out.end_logits, mask, [e.gold for e in examples]
+    )
 
 
 @torch.inference_mode()
