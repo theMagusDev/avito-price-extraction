@@ -4,9 +4,11 @@
 
 ## Воспроизведение и границы эксперимента
 
-Из корня репозитория в окружении requirements.txt на CPU выполнить `.venv/Scripts/python.exe -m src.final_research`, затем открыть [ноутбук](../06c_final_ensemble.ipynb). Для повторения нужны приватные данные train и val, artifacts/ensemble/folds.csv, три каталога QA 512 в artifacts/neural, artifacts/ensemble/inputs/ner, ner_results.zip для токенизатора и журнала 512, пять архивов из таблицы ниже и четыре каталога artifacts/span_inference/full/{base,mts,small,ner}. Никаких обращений к весам для вычисления прогнозов. Проверки запускаются через `.venv/Scripts/python.exe -m pytest -q`.
+[Ноутбук](../06c_final_ensemble.ipynb) по умолчанию читает [агрегаты](results/final_ensemble/) и [конфигурацию](../configs/selected_config.json). Для получения answer.csv достаточно [инструкции 07](kaggle_submission.md).
 
-Все результаты находятся в игнорируемом Git каталоге artifacts/final_ensemble. В manifest.json сохранены версии, ревизии, контрольные суммы CSV, хеши токенизаторов, сплитов и фолдов, сведения о потоках Stage 6B. У весов в новых архивах прочитано поле CRC32 каталога ZIP, целостность тензоров отдельно не проверялась. Пути из manifest относятся к локальным исходным данным. Для NER 512 в старом архиве есть токенизатор, самого файла весов там нет. Для этапа 6C он не требуется.
+Для полного пересчёта в отдельной копии из корня репозитория в окружении requirements.txt на CPU выполнить `.venv/Scripts/python.exe -m src.final_research`, либо включить REBUILD в ноутбуке. Для повторения нужны приватные данные train и val, artifacts/ensemble/folds.csv, три каталога QA 512 в artifacts/neural, artifacts/ensemble/inputs/ner, ner_results.zip для токенизатора и журнала 512, пять архивов из таблицы ниже и четыре каталога artifacts/span_inference/full/{base,mts,small,ner}. Никаких обращений к весам для вычисления прогнозов. Проверки запускаются через `.venv/Scripts/python.exe -m pytest -q`.
+
+Подробные приватные результаты находятся в игнорируемом Git каталоге artifacts/final_ensemble. В manifest.json сохранены версии, ревизии, контрольные суммы CSV, хеши токенизаторов, сплитов и фолдов, сведения о потоках Stage 6B. У весов в новых архивах прочитано поле CRC32 каталога ZIP, целостность тензоров отдельно не проверялась. Пути из manifest относятся к локальным исходным данным. Для NER 512 в старом архиве есть токенизатор, самого файла весов там нет. Для этапа 6C он не требуется.
 
 Из исходных данных повторены очистка и разбиение 15 888 / 3 972 / 3 621. Идентификаторы строковые, проверяются уникальность, состав и порядок после сопоставления. Исходные CSV моделей не содержат target и vertical, эталоны и вертикали получены по ключу из исходных сплитов. Дополнительная проверка — точное воспроизведение сохранённых macro-F1. Проверены seed 42, длины, режимы, ревизии, хеши разбиений, ненулевые ответы в сообщениях покупателя, декодирование и пороги. Для NER null_score равен 0. При пустом best значения best_score и margin равны −∞, голос всегда NONE. Строки читаются с отключённым NA. Порог применяется через ≥.
 
@@ -172,12 +174,12 @@ LR выиграла основной конкурс, но опередила в�
 
 1. Отдельный полный snapshot Qwen/Qwen3-1.7B указанной ревизии с токенизатором и chat template, adapter_config.json и adapter_model.safetensors из каталога адаптера, generative/sft/config.json с системной инструкцией. Режим Stage 5, NF4 double, fp16, context 1024, max_new 24, greedy, checked. Контракт src.generative_eval.prediction отклоняет нарушение формата, отсутствие EOS и отсутствие строки у покупателя. absent_from_visible отдельно не запрещает ответ.
 2. Код src/ и приватный artifacts/final_ensemble/selected_config.json. Для Kaggle — окружение requirements-generative.txt с torch 2.11.0+cu130, transformers 5.20.2, tokenizers 0.23.3, при отключённой сети соответствующие wheels. Для применения голосования достаточно импортов src.final_ensemble и его зависимостей. CatBoost, обучение, joblib с моделью, train, val, фолды, распределения и архивные thresholds для голосования не требуются.
-3. Только на следующем этапе — исходный неразмеченный файл организатора. Для API подготовить chats с колонками chat_id, vertical, messages после разбора payload. Отдельно передать mapping из пяти ключей на DataFrame или CSV в схемах Stage 3–5. Все источники нужно явно сопоставлять с каталогом модели, сами CSV не содержат идентификатора чекпойнта.
+3. Для [07](kaggle_submission.md) нужен исходный неразмеченный файл организатора. Для API подготовить chats с колонками chat_id, vertical, messages после разбора payload. Отдельно передать mapping из пяти ключей на DataFrame или CSV в схемах Stage 3–5. Все источники нужно явно сопоставлять с каталогом модели, сами CSV не содержат идентификатора чекпойнта.
 
 ```python
 from src.final_ensemble import load_final_ensemble, predict_final
 
-ensemble = load_final_ensemble("artifacts/final_ensemble")
+ensemble = load_final_ensemble("configs")
 predictions = predict_final(ensemble, chats, model_predictions)
 ```
 
