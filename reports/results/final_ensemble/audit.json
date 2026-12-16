@@ -1,0 +1,14 @@
+{
+  "inputs": [
+    "vk_base_512",
+    "mts_512",
+    "vk_small_512",
+    "ner_512",
+    "vk_base_1024",
+    "mts_1024",
+    "vk_small_1024",
+    "ner_1024",
+    "qwen_sft"
+  ],
+  "reload_verified": true
+}

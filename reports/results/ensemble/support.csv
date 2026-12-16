@@ -1,0 +1,6 @@
+vertical,n,positive,disagreement,multiple,single_best,missing,unanimous_errors,split
+all,3972,1355,298,2596,26,36,63,holdout_oof
+Goods,995,384,67,616,9,9,14,holdout_oof
+Transport,1196,591,91,610,10,16,21,holdout_oof
+Realty,911,268,71,628,3,4,10,holdout_oof
+Services,870,112,69,742,4,7,18,holdout_oof

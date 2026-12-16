@@ -1,0 +1,10 @@
+{
+  "selected": "lse_rrf_all",
+  "models": [
+    "base",
+    "mts",
+    "small",
+    "ner"
+  ],
+  "seed": 42
+}

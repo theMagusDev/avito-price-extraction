@@ -1,0 +1,28 @@
+{
+  "method": "weighted_inner",
+  "models": [
+    "base",
+    "mts",
+    "small",
+    "ner"
+  ],
+  "best_policy": "mts_limited",
+  "thresholds": {
+    "exact": {
+      "base": -0.7578125,
+      "mts": -0.8203125,
+      "small": 0.4921875,
+      "ner": 0.51953125
+    }
+  },
+  "voting": {
+    "weights": {
+      "inner": [
+        1,
+        1,
+        1,
+        2
+      ]
+    }
+  }
+}

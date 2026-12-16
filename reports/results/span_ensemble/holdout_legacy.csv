@@ -1,0 +1,5 @@
+model,n,best_changed,zero_changed,max_abs_margin_delta,median_abs_margin_delta
+base,3972,0,0,0.0,0.0
+mts,3972,0,0,0.0,0.0
+small,3972,0,0,0.0,0.0
+ner,3972,0,0,0.0,0.0
