@@ -1,0 +1,16 @@
+{
+  "max_candidate_validation_macro_f1": 0.48697293175324596,
+  "max_candidate_source": "Stage 2, results.csv, method=max, official validation",
+  "stage_7_full_model_timings": {
+    "source": "Stage 7 full, timings.csv, seconds, reused=False",
+    "gpu": "Tesla T4",
+    "dialogues": 3349,
+    "seconds": {
+      "vk_base_1024": 65.37838950600002,
+      "mts_1024": 46.215426932000014,
+      "vk_small_1024": 17.449001414999998,
+      "ner_1024": 47.48984611099996,
+      "qwen_sft": 778.2256442879999
+    }
+  }
+}
