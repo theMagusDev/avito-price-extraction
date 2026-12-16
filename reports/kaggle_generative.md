@@ -2,27 +2,11 @@
 
 ## Запуск
 
-1. Импортируйте `05_generative.ipynb` в отдельный приватный Kaggle Notebook. Выберите T4 и включите Internet для загрузки публичных библиотек и весов. Модель работает в процессе notebook. Внешних запросов с переписками нет. Оставьте данные, outputs, адаптеры и версии notebook приватными.
-2. Подключите распакованный `artifacts/kaggle_generative_code.zip`. Задайте в первой ячейке `PROJECT` до каталога с `src/`, а `DATA` до отдельного приватного каталога с оригинальными train.csv и val.csv. Test не нужен. При двух T4 используется только CUDA 0.
-3. Выполните первую ячейку, затем один раз в отдельной временной ячейке установите зависимости. Ограничение фиксирует уже установленную сборку CUDA PyTorch. При конфликте остановитесь и проверьте окружение. Общий requirements.txt для этого запуска не используется.
-
-```python
-import subprocess
-from importlib.metadata import version
-
-installed = version("torch")
-print(sys.version, installed)
-assert installed == "2.11.0+cu130", "Сверьте образ Kaggle с предыдущими запусками"
-constraint = Path("/kaggle/working/keep-torch.txt")
-constraint.write_text(f"torch=={installed}\n")
-subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:",
-                "-c", str(constraint), "-r", str(PROJECT / "requirements-generative.txt")],
-               check=True)
-assert version("torch") == installed
-```
-
-4. Уберите временную ячейку. Для каждого режима задайте `MODE`, перезапустите ядро и выполните Run All. Сохраняйте файлы в /kaggle/working между перезапусками. На новой машине повторите установку и подключите сохранённый каталог проверок через `CHECKS`. По умолчанию `OUTPUT = ROOT / MODE`, существующий каталог защищён от перезаписи. Для повтора укажите новое имя. Если переименовали preflight, обновите CHECKS.
-5. Приватно сохраните целиком каталоги запусков из `/kaggle/working/artifacts/generative/` до завершения сессии.
+1. Импортируйте [05_generative.ipynb](../05_generative.ipynb) в приватный Kaggle Notebook на T4 с Internet. В PROJECT укажите каталог с src и requirements-generative.txt из [общей инструкции](kaggle_run.md), в DATA — train.csv и val.csv. Все версии с приватными входами, полные логи и веса сохраняйте приватно.
+2. **Первая сессия.** Задайте MODE = "preflight". Установочная ячейка выполняется до импорта Transformers, далее версии сверяются с requirements-generative.txt. Сохраните предустановленный CUDA PyTorch 2.11.0+cu130. Выполните Run All, убедитесь, что в `/kaggle/working/artifacts/generative/preflight/preflight.json` поле results.reload_verified истинно.
+3. **Передача проверки.** Сохраните версию с Output. В новой сессии добавьте этот Output через Add Input и задайте CHECKS до папки, в которой лежит preflight.json. Можно скачать только этот JSON и подключить как отдельный приватный Dataset. В этом случае CHECKS указывает прямо на корень распакованного набора. Файл не редактируйте. Адаптер preflight не используется для SFT.
+4. **Вторая сессия.** Задайте MODE = "sft", FIT_SIZE = MAX_STEPS = None. Повторите установку и Run All. Сравниваются полные настройки, шаблон, окружение, GPU и результат восстановления. При несовпадении повторите preflight в том же окружении. Каждый режим требует нового OUTPUT.
+5. Для [финальной сборки](kaggle_submission.md) сохраните весь `/kaggle/working/artifacts/generative/sft/`, включая adapter/, config.json и environment.json. В реальном запуске 496 обновлений, 15 845 чатов, проверка восстановления пройдена. Checked macro-F1 на holdout 0,854416 и на val 0,872994.
 
 | MODE | Действие и критерий |
 |---|---|
@@ -31,17 +15,13 @@ assert version("torch") == installed
 | `preflight` | Отдельный технический адаптер. Один успешный шаг, два шага на 64 самых длинных доступных fit с шириной 1024, шаг прогрева, пять измеряемых обновлений. Проверка адаптера, длинного inference batch и скорости после прогрева на 128 стратифицированных holdout. Дождитесь preflight.json с reload_verified и estimate. |
 | `sft` | Новый адаптер на той же базовой ревизии. Код сверяет настройки и окружение с успешным preflight. Одна эпоха, 496 обновлений, включая последнюю неполную группу из 5 чатов. После восстановления оцениваются все 3 972 holdout и 3 621 val. |
 
-### Решение по времени и памяти
+### Время и память
 
-В preflight.json смотрите `results.estimate`. Основная оценка SFT делит точное число токенов плана с padding на измеренные padded_tokens_s. Для контроля дано время по chats_s. Для holdout и val размер выборки делится на скорость генерации с техническим адаптером. Замеры синхронизированы с CUDA. Пять шагов и 128 чатов дают приближение. Важны распределение длин, изменение количества NONE после обучения, фоновые нагрузки, время инициализации, токенизации, сохранения и выгрузки. Последние операции не входят в total_hours. Сравните оценку с остатком сессии и временем до **16 декабря 2026, 23:59 МСК**, оставьте запас.
-
-При достаточном времени сохраните `FIT_SIZE = MAX_STEPS = None`. При дефиците предпочтительна стратифицированная часть fit, например `FIT_SIZE = 8192`, до фильтра недоступных целей. Альтернатива — `MAX_STEPS = 200` после перемешивания микробатчей. Такой префикс не гарантирует стратификацию. План LR пересчитывается. В config.json проверяйте partial, fit_size, max_steps, trained_rows, steps и trained_ids_sha. Ограниченный запуск сравнивайте отдельно. Эти настройки действуют только в sft.
-
-Проверьте в training_history.csv повторные попытки, scale, loss, grad_norm до clipping, LR и память. Пики allocated и reserved относятся к текущей фазе. free_MiB измеряется в момент записи. При OOM уменьшите BATCH до 2, при необходимости EVAL_BATCH до 4. После изменения повторите preflight с чистым ядром. Накопление автоматически сохраняет 32 чата. Если нужно сократить окно, повторите profile и проверки с CONTEXT = 768, зафиксируйте изменение. Не объединяйте сопоставление zero и sft с разными окнами без оговорки.
+В preflight.json поле results.estimate.total_hours оценивает затраты по измеренной скорости. Для полного SFT планируется одна эпоха с контекстом 1024. В журнале training_history.csv записаны шаги, повторные попытки, loss, LR, scale, grad_norm и память. Сокращение окна, выборки или числа шагов меняет эксперимент.
 
 ## Почему эта модель
 
-Для ориентира на val у LR 0,78309, CatBoost 0,76768, VK Small QA 0,83632, MTS TripleMerge QA 0,86016, VK Base QA 0,87107. У VK Base NER 0,85611 с подобранным порогом и 0,86595 при нуле по предоставленным итогам. Голосование 0,88686 и oracle 0,92535 предварительны. Здесь их не воспроизводим. У VK Base QA 38 ложных NONE, 49 лишних и 56 неверных цен, включая ошибки выбора и границ. QA восстанавливает 31 из 47 пропусков кандидатов v2. Поэтому генерация свободна от словаря сумм и может дать полезное расхождение с энкодерами. Например, в синтетической фразе «Доставка 2 000, за сам товар дам 1 500» выбор максимального числа ошибочен.
+Для ориентира на val у LR 0,78309, CatBoost 0,76768, VK Small QA 0,83632, MTS TripleMerge QA 0,86016, VK Base QA 0,87107. У VK Base NER 0,85611 с подобранным порогом и 0,86595 при нуле по предоставленным итогам. Сравнение ансамблей вынесено в [06C](final_ensemble.md). У VK Base QA 38 ложных NONE, 49 лишних и 56 неверных цен, включая ошибки выбора и границ. QA восстанавливает 31 из 47 пропусков кандидатов v2. Поэтому генерация свободна от словаря сумм и может дать полезное расхождение с энкодерами. Например, в синтетической фразе «Доставка 2 000, за сам товар дам 1 500» выбор максимального числа ошибочен.
 
 Выбрана [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e) с публичными весами Apache 2.0. [Семейство поддерживает русский](https://qwenlm.github.io/blog/qwen3/). У [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) также Apache 2.0, режим без рассуждений и заявленные улучшения следования инструкциям. Для буквального копирования разговорных русских цен эти преимущества требуют измерения. У 1.7B меньше вычислений на проход и больше резерв памяти для 6 млн токенов и 7 593 оценочных чатов. Отношение параметров не является измеренным ускорением. Убедительных оснований тратить бюджет на второй SFT до дедлайна нет.
 
@@ -83,19 +63,6 @@ GradScaler стартует со 128. Проверяем конечность л
 
 ## Локальная проверка и упаковка
 
-Профиль notebook проверен без весов. На Windows с Python 3.13.2 и torch 2.9.1+cpu в отдельном каталоге зависимостей проверены два шага на маленькой случайной Qwen3 с CPU NF4 и FP32 compute, восстановление LoRA и вероятность NONE против прямого forward. На синтетических данных также проверен проход preflight и укороченный цикл записи метрик. Это не оценка обученной Qwen3-1.7B. Измерений T4 и качества реальной генерации на этом этапе нет.
+Профиль notebook проверен без весов. На Windows с Python 3.13.2 и torch 2.9.1+cpu в отдельном каталоге зависимостей проверены два шага на маленькой случайной Qwen3 с CPU NF4 и FP32 compute, восстановление LoRA и вероятность NONE против прямого forward. На синтетических данных также проверен проход preflight и укороченный цикл записи метрик. Это не оценка обученной Qwen3-1.7B. Результаты полного запуска T4 приведены в ноутбуке.
 
-Для тестов в выделенном окружении с pytest выполните `python -m pytest -q tests/test_generative.py tests/test_generative_nf4.py`. Для второго теста задайте QWEN_TOKENIZER_DIR до локального каталога с config.json, tokenizer_config.json и tokenizer.json фиксированной ревизии. Без токенизатора или PEFT он пропускается. Для автономного profile задайте TOKENIZER_DIR в notebook. Архив собирается из корня по явному списку файлов.
-
-```python
-from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
-
-Path("artifacts").mkdir(exist_ok=True)
-modules = "candidates data metrics generative generative_eval generative_training generative_run".split()
-files = ["05_generative.ipynb", "requirements-generative.txt", "reports/kaggle_generative.md",
-         "tests/test_generative.py", "tests/test_generative_nf4.py"]
-with ZipFile("artifacts/kaggle_generative_code.zip", "w", ZIP_DEFLATED) as archive:
-    for file in files + [f"src/{m}.py" for m in modules]:
-        archive.write(file)
-```
+Для тестов в выделенном окружении с pytest выполните `python -m pytest -q tests/test_generative.py tests/test_generative_nf4.py`. Для второго теста задайте QWEN_TOKENIZER_DIR до локального каталога с config.json, tokenizer_config.json и tokenizer.json фиксированной ревизии. Без токенизатора или PEFT он пропускается. Для автономного profile задайте TOKENIZER_DIR в notebook.

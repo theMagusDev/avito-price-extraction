@@ -21,18 +21,18 @@ MODULES = (
 
 def build(root=Path(".")):
     notebook = root / "06b_span_inference.ipynb"
-    if any(
-        c.get("outputs")
-        for c in json.loads(notebook.read_text(encoding="utf8"))["cells"]
-    ):
-        raise ValueError("Clear notebook outputs before packaging")
+    clean = json.loads(notebook.read_text(encoding="utf8"))
+    for cell in clean["cells"]:
+        if cell["cell_type"] == "code":
+            cell.update(outputs=[], execution_count=None)
+    clean["metadata"].pop("widgets", None)
     output = root / "artifacts/kaggle_span_code.zip"
     output.parent.mkdir(exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as z:
         for module in MODULES:
             path = f"src/{module}.py"
             z.write(root / path, path)
-        z.write(notebook, notebook.name)
+        z.writestr(notebook.name, json.dumps(clean, ensure_ascii=False))
     return output
 
 

@@ -206,6 +206,7 @@ def run_experiment(
     accumulation=2,
     attention="sdpa",
     local_smoke=None,
+    max_length=512,
 ):
     if mode not in ("smoke", "stress", "full") or (local_smoke and mode != "smoke"):
         raise ValueError("Invalid mode or local smoke weights outside smoke")
@@ -226,7 +227,7 @@ def run_experiment(
         "accumulation": accumulation,
         "attention": attention,
         "fp16": device.type == "cuda",
-        "max_length": 512,
+        "max_length": max_length,
         "max_span": 10,
         "lr": 3e-5,
         "weight_decay": 0.01,

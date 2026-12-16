@@ -78,3 +78,23 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Private review samples, exports and model sidecars
+*_review.json
+**/adapter/
+**/kaggle_notebooks/
+**/private_error_analysis/
+*.jsonl.gz
+*.parquet
+*.pkl
+*.pem
+*.key
+credentials*.json
+secrets*.json
+*_ids.csv
+*_predictions*.json
+
+/reproduction/
+*.safetensors.index.json
+*.onnx
+**/adapter_config.json

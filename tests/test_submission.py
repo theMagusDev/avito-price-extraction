@@ -181,3 +181,57 @@ def test_validation_assemble(tmp_path, monkeypatch):
     assert predict_final(cfg, run.chats, raw).equals(result)
     with pytest.raises(ValueError):
         predict_final(cfg, run.chats.assign(target="NONE"), raw)
+
+
+def test_retrained_package(tmp_path):
+    from src.submission_package import trained_configs
+
+    original = sub.frozen(CONFIG)
+    fingerprints = json.loads(CONFIG.with_name("checkpoint_files.json").read_text())
+    for name, item in original["checkpoints"].items():
+        path = tmp_path / item["checkpoint"]
+        path.mkdir(parents=True)
+        if name == Q:
+            meta = {
+                "mode": "sft",
+                "settings": {
+                    "model": item["model"],
+                    "revision": item["revision"],
+                    "context": 1024,
+                    "max_new": 24,
+                    "eval_batch": 8,
+                },
+            }
+            folder = path.parent
+            file = path / "adapter_model.safetensors"
+        else:
+            meta = {
+                "mode": "full",
+                "source": item["model"],
+                "commit": item["revision"],
+                "max_length": 1024,
+                "max_span": 10,
+                "smoke": False,
+                "stress": False,
+            }
+            folder = path
+            file = path / "model.safetensors"
+        file.write_bytes(b"synthetic")
+        for key in fingerprints[name]:
+            (folder / key).write_text("{}")
+        (path.parent / "config.json").write_text(json.dumps(meta))
+    bundle = trained_configs(tmp_path)
+    for key, obj in bundle.items():
+        (tmp_path / key).write_text(json.dumps(obj))
+    copy = sub.frozen(tmp_path / CONFIG.name)
+    assert copy["retrained"] and original == sub.frozen(CONFIG)
+    assert (
+        copy["checkpoints"][Q]["weights_crc32"]
+        != original["checkpoints"][Q]["weights_crc32"]
+    )
+    assert bundle["checkpoint_files.json"][Q]["config.json"] == sub.sha(
+        folder / "config.json"
+    )
+    (folder / "config.json").write_text(json.dumps(dict(meta, partial=True)))
+    with pytest.raises(ValueError, match="full 1024"):
+        trained_configs(tmp_path)

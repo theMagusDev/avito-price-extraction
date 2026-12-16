@@ -1,28 +1,22 @@
 # 04 · BIO для целевой цены покупателя
 
-## Порядок запуска на Kaggle
+## Запуск на Kaggle
 
-1. Создайте приватный notebook, импортируйте `04_ner.ipynb`, включите одну Tesla T4 и Internet для публичных весов. Переписки, версии с outputs, веса и предсказания оставляйте приватными.
-2. Подключите распакованный `artifacts/kaggle_ner_code.zip` как код. В первой ячейке задайте `PROJECT` до каталога с `src/`. В `DATA` укажите отдельный приватный каталог с оригинальными `train.csv` и `val.csv`. Test не нужен. Оставьте `LOCAL_SMOKE = None`.
-3. Для парного анализа в full укажите `QA` до каталога с подпапками `vk-base`, `vk-small`, `mts-triple-merge`. В каждой нужны только `holdout_predictions_free.csv` и `val_predictions_free.csv`. Отсутствующие CSV пропускаются. При неполном или дублирующемся наборе ID сравнение прервётся. Можно полностью пропустить загрузку QA на Kaggle и сравнить локально по инструкции ниже.
-4. Сохраните CUDA PyTorch. Ориентир по предыдущим запускам QA на T4 — Python 3.13.16, torch 2.11.0+cu130, transformers 5.20.2, tokenizers 0.23.3, pandas 2.3.3, numpy 2.1.3, scikit-learn 1.6.1. Не устанавливайте весь локальный requirements.txt поверх окружения Kaggle. Если Transformers отсутствует, локально проверена пара `%pip install -q transformers==4.57.3 tokenizers==0.22.2` с перезапуском ядра. Параметр reference_compile меняется в config только при наличии поля. Новые веса classifier ожидаемы при загрузке MLM.
-5. Выполните три независимых запуска по порядку. Меняйте `MODE` в первой ячейке, каждый раз Restart Kernel и Run All. Дождитесь «Проверена лучшая эпоха» и «Готово». По умолчанию каталоги внутри `/kaggle/working/artifacts/ner/` совпадают с MODE. Для повторения режима задайте свежий OUTPUT, существующий каталог запуска защищён от перезаписи.
+Импортируйте [04_ner.ipynb](../04_ner.ipynb) в приватную сессию на T4. Для загрузки исходного VK Base нужен Internet. Используйте [тот же набор кода и окружение, что в 03](kaggle_run.md). Укажите PROJECT до родителя src и DATA до исходных train.csv и val.csv. LOCAL_SMOKE оставьте None.
 
-| MODE | Что проверять |
-|---|---|
-| `"smoke"` | Один успешный шаг 16 × 2 без warmup, FP16 и sdpa в environment.json, сохранение и загрузка, 64 чата на каждую оценку. F1 здесь не интерпретируется. |
-| `"stress"` | 64 самых длинных доступных примера fit, четыре микробатча [16, 512] и два успешных обновления. В smoke.json проверьте updated, skipped, scale и peak_allocated_MiB, peak_reserved_MiB, free_MiB. Последнее значение измерено в конце обучения. При overflow возможны дополнительные попытки. |
-| `"full"` | Новая модель, три эпохи. Ожидаются 15 812 примеров для loss, 3 972 holdout и 3 621 val. План 1 485 обновлений, из них 148 warmup. Скачайте приватно весь full/. |
+Для финальной модели задайте MAX_LENGTH = 1024 и MODE = "full". Размер батча 8, накопление 2, **эффективный батч 16**. Для исторической версии 512 соответственно 16 × 2 = 32. Модели различаются и длиной, и эффективным батчем. Временные режимы smoke и stress делают одно и два успешных обновления. После смены режима перезапустите ядро. Запуск с существующим каталогом результатов прервётся.
 
-При OOM повторите проверки с `BATCH, ACCUMULATION = 8, 4`. GradScaler пропускает обновление при overflow. Scheduler шагает только вместе с AdamW. В технических запусках повторяются полные группы, в full пример встречается один раз за эпоху. После 10 пропусков подряд, при нечисловом loss или нечисловых logits вне padding расчёт останавливается. Градиент ограничен по норме 1. Лог каждые 50 попыток.
+Полный запуск 1024 на Kaggle использовал 15 846 примеров для loss, план 2 973 обновления за три эпохи, warmup 297. Четыре обновления пропущены GradScaler в первой эпохе. Выбрана третья эпоха, macro-F1 при нуле 0,866009 на holdout и 0,862036 на val. Сохраните целиком `/kaggle/working/artifacts/ner-1024/full/`, включая config.json и best_checkpoint. При 512 путь заканчивается на ner/full.
+
+Опционально укажите QA до каталога с подпапками vk-base, vk-small и mts-triple-merge. В каждой нужны только holdout_predictions_free.csv и val_predictions_free.csv из 03. Сохранённое сравнение NER 1024 в ноутбуке использует исторические прогнозы QA **512** с подобранными на holdout порогами. Без них пропускаются только парные таблицы. В [06C](final_ensemble.md) версии разделены явно.
 
 ## Что сравниваем
 
-Фиксируем deepvk/RuModernBERT-base, patched-tokenizer, SHA `8aee6f818db9070b635a549580dc64dcfa03e39a` из предыдущего config VK-base. Окно 512 с правым усечением и сохранением SEP. Seed 42, AdamW, LR 3e-5, weight decay 0,01, linear schedule с warmup 10%. Стандартная голова AutoModelForTokenClassification. Проверяем влияние супервизии внутри ответа на границы и на ошибки относительно свободного QA. Для NER при декодировании также запрещён разрез числового ядра, у QA такая проверка применялась при разметке. Это различие следует учитывать при интерпретации.
+Фиксируем deepvk/RuModernBERT-base, patched-tokenizer, SHA `8aee6f818db9070b635a549580dc64dcfa03e39a` из предыдущего config VK-base. Окно 512 или 1024 с правым усечением и сохранением SEP. Seed 42, AdamW, LR 3e-5, weight decay 0,01, linear schedule с warmup 10%. Стандартная голова AutoModelForTokenClassification. Проверяем влияние супервизии внутри ответа на границы и на ошибки относительно свободного QA. Для NER при декодировании также запрещён разрез числового ядра, у QA такая проверка применялась при разметке. Это различие следует учитывать при интерпретации.
 
 Порядок fit и holdout проверяется по SHA-256 строк ID, соединённых переводом строки, как в 03. Конфиги трёх QA совпали. Для val прежние конфиги не содержали SHA. Порядок проверен по всем трём CSV, хеш зафиксирован в src/ner_training.py. prepare_splits удаляет 6 конфликтных строк, 8 копий и по одному пересечению с val после разбиения.
 
-### Доступность разметки на CPU
+### Доступность разметки на CPU при 512
 
 | Выборка | Положительных | Доступны | Пар | Несколько пар | Нет у покупателя | Границы | Усечение | Максимум токенов |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -50,33 +44,3 @@ Oracle по этим выровненным парам даёт macro-F1 0,99203
 - `config.json`, `environment.json`, `training_history.csv`, `thresholds.json`, `availability.json` и `metrics.json` фиксируют параметры, SHA, окружение, обучение, пороги, доступность и F1. В метриках есть P, T, C по вертикалям, oracle выравнивания, срез с несколькими различными строками v2 и число точных ответов вне v2.
 - `{holdout,val}_predictions_free.csv` содержит chat_id, best, best_score, null_score, margin, best_tokens и target_price. Лучший фрагмент сохраняется и при отказе. Отсчёт от O даёт null_score = 0, best_score = margin. При отсутствии вариантов best пуст, margin = −∞. Margin не калиброван и масштабы разных моделей могут различаться. Читайте CSV с dtype=str и na_filter=False для сохранения ID и ответов.
 - `*_lengths.csv` и `*_errors.csv` агрегируют длины, уверенность и ошибки. `*_transitions.csv` показывает парные переходы QA и NER. В metrics.json сравните ner_only и qa_only отдельно на положительных и на всех чатах. Вложенность строк possible_boundary может смешивать «12» и «120», а other_price включает и фрагменты без цены. Проверяйте причины по приватному `*_review.json` с исходными сообщениями.
-
-Если QA не подключали, положите скачанный full в `artifacts/ner/full/` и выполните из корня проекта в локальном Python с зависимостями requirements.txt
-
-```python
-from pathlib import Path
-from src.ner_training import splits, save
-from src.ner_eval import compare_saved
-
-frames, _ = splits(Path("data"))
-root = Path("artifacts/ner")
-for name in ("holdout", "val"):
-    paired = compare_saved(frames[name], name, root / "full",
-                           Path("artifacts/neural"), root / "paired")
-    save(root / "paired" / f"{name}.json", paired)
-```
-
-Локальная проверка ноутбука без загрузки весов из сети возможна при наличии исходного MLM в `.cache/tokenizer`. Задайте `MODE = "smoke"`, `LOCAL_SMOKE = PROJECT / ".cache/tokenizer"` и `BATCH, ACCUMULATION = 2, 2`. Здесь доступны веса VK-small. Токенизатор совпадает с VK-base по SHA-256 tokenizer.json. Этот запуск проверяет только код CPU FP32. Для сборки архива из корня выполните
-
-```python
-from pathlib import Path
-Path("artifacts").mkdir(exist_ok=True)
-from zipfile import ZipFile, ZIP_DEFLATED
-
-modules = "data candidates metrics qa qa_training ner ner_training ner_eval".split()
-with ZipFile("artifacts/kaggle_ner_code.zip", "w", ZIP_DEFLATED) as archive:
-    for module in modules:
-        archive.write(f"src/{module}.py")
-    archive.write("04_ner.ipynb")
-    archive.write("reports/kaggle_ner.md")
-```
