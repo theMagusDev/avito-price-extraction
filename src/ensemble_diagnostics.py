@@ -210,6 +210,11 @@ def bootstrap(gold, pred, single, selected, best_policy, reps=10000):
         ("majority_qa", "majority_all"),
         ("majority_all", "confidence"),
     ]
+    return paired_bootstrap(gold, pred, comparisons, reps)
+
+
+def paired_bootstrap(gold, pred, comparisons, reps=10000):
+    """Stratified paired intervals for a specified list of prediction pairs."""
     rng = np.random.default_rng(SEED)
     rows = []
     for a, b in dict.fromkeys(comparisons):
