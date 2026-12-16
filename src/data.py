@@ -49,19 +49,24 @@ def prepare_splits(
     return parts[0], parts[1], stats
 
 
-def read_split(path: Path, *, test: bool = False) -> pd.DataFrame:
-    """Validate without repairing input. Only IDs are loaded for test."""
+def read_split(
+    path: Path, *, test: bool = False, with_messages: bool = False
+) -> pd.DataFrame:
+    """Test remains ID-only unless explicitly requested for inference."""
     columns = {"chat_id", "vertical", "payload"}
     if not test:
         columns.add("target")
     if set(pd.read_csv(path, nrows=0)) != columns:
         raise ValueError("Unexpected columns")
     df = pd.read_csv(
-        path, dtype=str, na_filter=False, usecols=["chat_id"] if test else None
+        path,
+        dtype=str,
+        na_filter=False,
+        usecols=["chat_id"] if test and not with_messages else None,
     )
     if df.map(lambda s: not s.strip()).any().any():
         raise ValueError("Empty field")
-    if not test:
+    if not test or with_messages:
         if not df.vertical.isin(VERTICALS).all():
             raise ValueError("Unknown vertical")
         df["messages"] = df.pop("payload").map(json.loads)

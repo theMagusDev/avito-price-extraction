@@ -56,7 +56,7 @@ class Config:
         )
 
 
-def load_base(cfg):
+def load_base(cfg, *, snapshot=None):
     import bitsandbytes as bnb
     from peft import prepare_model_for_kbit_training
     from transformers import AutoModelForCausalLM, BitsAndBytesConfig
@@ -70,8 +70,9 @@ def load_base(cfg):
         bnb_4bit_use_double_quant=True,
     )
     base = AutoModelForCausalLM.from_pretrained(
-        MODEL,
-        revision=REVISION,
+        MODEL if snapshot is None else str(snapshot),
+        revision=REVISION if snapshot is None else None,
+        local_files_only=snapshot is not None,
         dtype=torch.float16,
         device_map={"": 0},
         attn_implementation="sdpa",

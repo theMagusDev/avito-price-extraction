@@ -1,0 +1,161 @@
+{
+  "models": [
+    "vk_base_1024",
+    "mts_1024",
+    "vk_small_1024",
+    "ner_1024",
+    "qwen_sft"
+  ],
+  "thresholds": {
+    "vk_base_1024": 0.0,
+    "mts_1024": 0.0,
+    "vk_small_1024": 0.0,
+    "ner_1024": 0.0
+  },
+  "weights": [
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "fallback": "vk_base_1024",
+  "rule": "majority",
+  "version": "6C",
+  "method": "1024q_zero",
+  "formal_leader": "lr",
+  "selection": {
+    "tolerance": 0.002,
+    "eligible": "standard majority / weighted and full 1024 selectors",
+    "priority": [
+      "within tolerance and no positive leader CI against candidate",
+      "fewest checkpoints",
+      "majority zero, limited, exact, weighted, selector",
+      "lower fold SD",
+      "higher macro"
+    ]
+  },
+  "seed": 42,
+  "top_k": false,
+  "checkpoints": {
+    "vk_base_1024": {
+      "model": "deepvk/RuModernBERT-base",
+      "revision": "8aee6f818db9070b635a549580dc64dcfa03e39a",
+      "max_length": 1024,
+      "archive": "artifacts/vk_base_results_1024.zip",
+      "checkpoint": "artifacts/neural/vk-base-1024/best_checkpoint",
+      "environment": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.20.2",
+        "tokenizers": "0.23.3",
+        "numpy": "2.1.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.6.1",
+        "matplotlib": "3.10.0"
+      },
+      "config_sha256": "f435b652e0c8dacbecb90036433b2525ae16420161c90e2a2efcd03d99b1868c",
+      "weights_crc32": 1061602134
+    },
+    "mts_1024": {
+      "model": "MTSAIR/RuModernBertBaseTripleMerge",
+      "revision": "b34670b0e4d3db74bbb2e4f7607238b05669821e",
+      "max_length": 1024,
+      "archive": "artifacts/mts_triple_merge_results_1024.zip",
+      "checkpoint": "artifacts/neural/mts-triple-merge-1024/best_checkpoint",
+      "environment": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.20.2",
+        "tokenizers": "0.23.3",
+        "numpy": "2.1.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.6.1",
+        "matplotlib": "3.10.0"
+      },
+      "config_sha256": "1591e053f4787f2b545a0af9b86084a4ed94b2f09beee1087dfe9e8a2839c503",
+      "weights_crc32": 2802824274
+    },
+    "vk_small_1024": {
+      "model": "deepvk/RuModernBERT-small",
+      "revision": "cdfe49388e1f5261c69e4b1c8c41fa9e60b9ebef",
+      "max_length": 1024,
+      "archive": "artifacts/vk_small_results_1024.zip",
+      "checkpoint": "artifacts/neural/vk-small-1024/best_checkpoint",
+      "environment": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.20.2",
+        "tokenizers": "0.23.3",
+        "numpy": "2.1.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.6.1",
+        "matplotlib": "3.10.0"
+      },
+      "config_sha256": "c80eafbc5c6e39214005f49b55031074a8bebabcd6a9951650c830c7acda3c69",
+      "weights_crc32": 4033477918
+    },
+    "ner_1024": {
+      "model": "deepvk/RuModernBERT-base",
+      "revision": "8aee6f818db9070b635a549580dc64dcfa03e39a",
+      "max_length": 1024,
+      "archive": "artifacts/ner_results_1024.zip",
+      "checkpoint": "artifacts/ner-1024/full/best_checkpoint",
+      "environment": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.20.2",
+        "tokenizers": "0.23.3",
+        "numpy": "2.1.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.6.1"
+      },
+      "config_sha256": "6f72fc0b3b7a7d87c42158453bb658d4c86913da28b91e2a583a825e6dae9777",
+      "weights_crc32": 3789253760
+    },
+    "qwen_sft": {
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "max_length": 1024,
+      "archive": "artifacts/generative_results.zip",
+      "checkpoint": "artifacts/generative/sft/adapter",
+      "environment": {
+        "torch": "2.11.0+cu130",
+        "transformers": "5.20.2",
+        "tokenizers": "0.23.3",
+        "accelerate": "1.16.0",
+        "bitsandbytes": "0.51.0",
+        "peft": "0.22.0",
+        "huggingface-hub": "2.7.0",
+        "safetensors": "0.8.0",
+        "jinja2": "3.1.6",
+        "numpy": "2.1.3",
+        "pandas": "2.3.3",
+        "scikit-learn": "1.6.1"
+      },
+      "config_sha256": "b6033daba76983ec0a4b1d71bb3bbe9c76fcef8b4927826ca44b016a45754eff",
+      "weights_crc32": 2876957894
+    }
+  },
+  "encoder": "free, max_span 10, best if nonempty and margin >= threshold else NONE",
+  "qwen": "greedy checked target_price",
+  "candidates": "exact answers including NONE",
+  "tie": "strict majority else fallback",
+  "calibration": null,
+  "dependencies": {
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.10.0",
+    "joblib": "1.6.0",
+    "catboost": "1.2.10",
+    "tokenizers": "0.22.2",
+    "transformers": "4.57.3",
+    "torch": "2.9.1+cpu"
+  },
+  "python": "3.13.2",
+  "features": [
+    "best",
+    "best_score",
+    "null_score",
+    "margin",
+    "best_tokens for NER",
+    "Stage 5 checked CSV for Qwen if present"
+  ],
+  "diagnostic_leader": "gate_weak"
+}

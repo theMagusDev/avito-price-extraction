@@ -7,6 +7,8 @@ train.csv
 val.csv
 test.csv
 answer.csv
+smoke_answer.csv
+validation_answer.csv
 *.zip
 *.tar
 *.tar.gz

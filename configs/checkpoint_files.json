@@ -1,0 +1,26 @@
+{
+  "vk_base_1024": {
+    "config.json": "10a8e7a18af71e7a290ab5a503a31058d6db713b3f6482821bb5f93e05c108f5",
+    "tokenizer.json": "a648622822a938fca174540ec4bf7753541cb4130aaf52b120b186d33fae6ee6",
+    "tokenizer_config.json": "93976c15979943233b694fe46edd6d113fed409ba42bbd83cfd251c0118ee3a6"
+  },
+  "mts_1024": {
+    "config.json": "8c7fa1d7eebe796e4a0ac276ccfbd088a2e2dd305fd6b16a04e7b40576aba6b5",
+    "tokenizer.json": "660bd1ad00434b5082e0f5eecaee353c0c0a4ac825c7d2a3fb7ccc4469ef6368",
+    "tokenizer_config.json": "ea11e7c6fd66abfec6edb42d1c763c57b8b467a15048e394fece8271ae543dc8"
+  },
+  "vk_small_1024": {
+    "config.json": "ab1da88dceb813951e65723191d4cebf92b705747dab5326e78c579fcc3d4e71",
+    "tokenizer.json": "a648622822a938fca174540ec4bf7753541cb4130aaf52b120b186d33fae6ee6",
+    "tokenizer_config.json": "93976c15979943233b694fe46edd6d113fed409ba42bbd83cfd251c0118ee3a6"
+  },
+  "ner_1024": {
+    "config.json": "43963906d7a563f8fd5689066ef30a86967db83a916ee0792cdec5fa36ab62ed",
+    "tokenizer.json": "a648622822a938fca174540ec4bf7753541cb4130aaf52b120b186d33fae6ee6",
+    "tokenizer_config.json": "93976c15979943233b694fe46edd6d113fed409ba42bbd83cfd251c0118ee3a6"
+  },
+  "qwen_sft": {
+    "adapter/adapter_config.json": "23ab43ea6f9202dc77d4b8efc0d72abb0def159bc369ab29fd8c221ade76bcc7",
+    "config.json": "b6033daba76983ec0a4b1d71bb3bbe9c76fcef8b4927826ca44b016a45754eff"
+  }
+}
